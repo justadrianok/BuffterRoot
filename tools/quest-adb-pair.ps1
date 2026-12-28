@@ -16,6 +16,7 @@ function Read-Endpoint([string]$Prompt) {
 Write-Host ""
 Write-Host "QUEST MODDING — ADB WIRELESS PAIRING" -ForegroundColor Cyan
 Write-Host "This pairs ADB only. It does not root the headset or change firmware."
+Write-Host "Only Quest 2, Quest 3, and Quest 3S will be accepted."
 Write-Host ""
 
 $adb = Get-Command adb -ErrorAction SilentlyContinue
@@ -63,15 +64,34 @@ foreach ($line in $deviceList) {
     }
 }
 
-if ($connected) {
-    Write-Host "SUCCESS: ADB reports the headset as connected." -ForegroundColor Green
-    Write-Host "You can now use supported ADB features. Pairing alone does not grant root."
-} else {
-    Write-Host "Pairing completed, but the headset is not listed as connected." -ForegroundColor Yellow
-    Write-Host "Check the connect port, keep Wireless debugging enabled, and run this helper again."
-    Write-Host ""
+if (-not $connected) {
+    Write-Host "ADB pairing completed, but this endpoint is not listed as connected." -ForegroundColor Yellow
     & $adb.Source devices -l
+    Read-Host "Press Enter to close"
+    exit 1
 }
 
+# Confirm the connected endpoint is actually a supported Meta Quest headset.
+$deviceCode = (& $adb.Source -s $connectEndpoint shell getprop ro.product.device 2>$null | Select-Object -First 1).Trim()
+$model = (& $adb.Source -s $connectEndpoint shell getprop ro.product.model 2>$null | Select-Object -First 1).Trim()
+$brand = (& $adb.Source -s $connectEndpoint shell getprop ro.product.brand 2>$null | Select-Object -First 1).Trim()
+
+Write-Host "Detected device: $brand $model ($deviceCode)"
+switch ($deviceCode.ToLowerInvariant()) {
+    "hollywood" { $questName = "Meta Quest 2" }
+    "eureka"    { $questName = "Meta Quest 3" }
+    "panther"   { $questName = "Meta Quest 3S" }
+    default {
+        Write-Host "STOP: This does not identify as a supported Quest 2, Quest 3, or Quest 3S." -ForegroundColor Red
+        Write-Host "Disconnecting this ADB endpoint so the helper does not treat another device as your headset."
+        & $adb.Source disconnect $connectEndpoint
+        Read-Host "Press Enter to close"
+        exit 1
+    }
+}
+
+Write-Host ""
+Write-Host "SUCCESS: Connected to $questName." -ForegroundColor Green
+Write-Host "ADB pairing does not grant root access. Root must be verified separately."
 Write-Host ""
 Read-Host "Press Enter to close"
