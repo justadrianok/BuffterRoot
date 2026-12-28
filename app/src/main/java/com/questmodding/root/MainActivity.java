@@ -15,6 +15,7 @@ import java.util.Locale;
 public class MainActivity extends Activity {
     private static final String SINGULARITY_PACKAGE = "com.lumi.singularity";
     private static final String RELEASES_URL = "https://github.com/Lumince/singularity/releases";
+    private static final String ADB_HELP_URL = "https://github.com/justadrianok/BuffterRoot/blob/main/tools/Run-Quest-Pairing.bat";
 
     private TextView device;
     private TextView firmware;
@@ -64,15 +65,23 @@ public class MainActivity extends Activity {
         open.setText("Open Singularity / Get Official APK");
         open.setAllCaps(false);
         open.setOnClickListener(v -> {
-            // Re-read the headset's live Android properties immediately before handoff.
             refreshHeadsetInfo();
             openSingularity();
         });
 
+        Button pairingHelp = new Button(this);
+        pairingHelp.setText("ADB Wireless Pairing Help (Windows PC)");
+        pairingHelp.setAllCaps(false);
+        pairingHelp.setOnClickListener(v -> {
+            Intent browser = new Intent(Intent.ACTION_VIEW, Uri.parse(ADB_HELP_URL));
+            startActivity(browser);
+        });
+
         TextView note = new TextView(this);
-        note.setText("Firmware is read directly from this headset using Android system properties. "
-                + "No PC or ADB command is needed. Quest Modding does not perform root itself; "
-                + "the official Singularity app handles the rooting process and its own compatibility checks.");
+        note.setText("Quest Modding reads this headset's Android device and firmware properties. "
+                + "It does not perform root, unlock the bootloader, or change firmware. "
+                + "ADB wireless pairing must be started from a Windows PC using the included pairing helper; "
+                + "opening that guide here does not pair the headset. Pairing ADB does not grant root.");
         note.setTextColor(Color.LTGRAY);
         note.setTextSize(12);
         note.setGravity(Gravity.CENTER);
@@ -84,6 +93,7 @@ public class MainActivity extends Activity {
         layout.addView(compatibility);
         layout.addView(refresh);
         layout.addView(open);
+        layout.addView(pairingHelp);
         layout.addView(note);
         setContentView(layout);
 
@@ -106,17 +116,16 @@ public class MainActivity extends Activity {
 
     private String getCompatibilityMessage(String device, String build) {
         if (build == null || build.trim().isEmpty()) {
-            return "Compatibility: firmware could not be read. Open Android settings and check for updates; do not proceed based on this screen.";
+            return "Compatibility: firmware could not be read. Do not proceed based on this screen.";
         }
-
         if ("hollywood".equals(device)) {
-            return "Detected Quest 2 firmware. Singularity must verify this exact build before rooting.";
+            return "Detected Quest 2. Check this exact firmware build against the official tool's support list.";
         } else if ("eureka".equals(device)) {
-            return "Detected Quest 3 firmware. Singularity must verify this exact build before rooting.";
+            return "Detected Quest 3. Check this exact firmware build against the official tool's support list.";
         } else if ("panther".equals(device)) {
-            return "Detected Quest 3S firmware. Singularity must verify this exact build before rooting.";
+            return "Detected Quest 3S. Check this exact firmware build against the official tool's support list.";
         }
-        return "Compatibility: headset model not recognized. Check Singularity's official supported-device information.";
+        return "Compatibility: headset model not recognized. Check the official supported-device information.";
     }
 
     private void openSingularity() {
