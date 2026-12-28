@@ -6,7 +6,7 @@ on:
     branches: [ "main" ]
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -29,9 +29,25 @@ jobs:
       - name: Build debug APK
         run: gradle --no-daemon assembleDebug
 
-      - name: Upload APK
+      - name: Rename APK for release
+        run: cp app/build/outputs/apk/debug/*.apk BuffterRoot-v1.0.0.apk
+
+      - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: BuffterRoot-debug-apk
-          path: app/build/outputs/apk/debug/*.apk
+          path: BuffterRoot-v1.0.0.apk
           if-no-files-found: error
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.0
+          name: Buffter Root v1.0.0
+          body: |
+            Buffter Root Android compatibility build.
+
+            Detects Meta Quest 2, Quest 3, and Quest 3S.
+            This is a debug-signed test APK; it does not flash firmware or perform root actions.
+          files: BuffterRoot-v1.0.0.apk
+          make_latest: true
