@@ -7,7 +7,6 @@ import android.os.Build;
 import android.os.Bundle;
 import android.graphics.Color;
 import android.view.Gravity;
-import android.view.View;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -16,6 +15,10 @@ import java.util.Locale;
 public class MainActivity extends Activity {
     private static final String SINGULARITY_PACKAGE = "com.lumi.singularity";
     private static final String RELEASES_URL = "https://github.com/Lumince/singularity/releases";
+
+    private TextView device;
+    private TextView firmware;
+    private TextView compatibility;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -34,84 +37,86 @@ public class MainActivity extends Activity {
         title.setGravity(Gravity.CENTER);
         title.setTypeface(null, android.graphics.Typeface.BOLD);
 
-        TextView device = new TextView(this);
-        device.setText(QuestDeviceProfile.displayName());
+        device = new TextView(this);
         device.setTextColor(Color.WHITE);
         device.setTextSize(21);
         device.setGravity(Gravity.CENTER);
         device.setPadding(0, 26, 0, 8);
 
-        String build = Build.VERSION.INCREMENTAL == null ? "" : Build.VERSION.INCREMENTAL;
-        String deviceCode = Build.DEVICE == null ? "" : Build.DEVICE.toLowerCase(Locale.ROOT);
-        TextView firmware = new TextView(this);
-        firmware.setText("Device code: " + (deviceCode.isEmpty() ? "unknown" : deviceCode)
-                + "\nFirmware: " + (build.isEmpty() ? "unknown" : build));
+        firmware = new TextView(this);
         firmware.setTextColor(Color.LTGRAY);
         firmware.setTextSize(14);
         firmware.setGravity(Gravity.CENTER);
-        firmware.setPadding(0, 8, 0, 18);
+        firmware.setPadding(0, 8, 0, 8);
 
-        TextView compatibility = new TextView(this);
-        compatibility.setText(getCompatibilityMessage(deviceCode, build));
+        compatibility = new TextView(this);
         compatibility.setTextColor(Color.rgb(220, 230, 245));
         compatibility.setTextSize(14);
         compatibility.setGravity(Gravity.CENTER);
-        compatibility.setPadding(8, 8, 8, 22);
+        compatibility.setPadding(8, 8, 8, 18);
+
+        Button refresh = new Button(this);
+        refresh.setText("Refresh headset firmware");
+        refresh.setAllCaps(false);
+        refresh.setOnClickListener(v -> refreshHeadsetInfo());
 
         Button open = new Button(this);
         open.setText("Open Singularity / Get Official APK");
         open.setAllCaps(false);
-        open.setOnClickListener(v -> openSingularity());
+        open.setOnClickListener(v -> {
+            // Re-read the headset's live Android properties immediately before handoff.
+            refreshHeadsetInfo();
+            openSingularity();
+        });
 
         TextView note = new TextView(this);
-        note.setText("Root is performed by the official Singularity app, not by Quest Modding. "
-                + "Compatibility depends on the exact firmware. Do not update or flash firmware "
-                + "based on this preliminary check.");
+        note.setText("Firmware is read directly from this headset using Android system properties. "
+                + "No PC or ADB command is needed. Quest Modding does not perform root itself; "
+                + "the official Singularity app handles the rooting process and its own compatibility checks.");
         note.setTextColor(Color.LTGRAY);
         note.setTextSize(12);
         note.setGravity(Gravity.CENTER);
-        note.setPadding(8, 24, 8, 0);
+        note.setPadding(8, 20, 8, 0);
 
         layout.addView(title);
         layout.addView(device);
         layout.addView(firmware);
         layout.addView(compatibility);
+        layout.addView(refresh);
         layout.addView(open);
         layout.addView(note);
         setContentView(layout);
+
+        refreshHeadsetInfo();
+    }
+
+    private void refreshHeadsetInfo() {
+        String deviceCode = Build.DEVICE == null ? "" : Build.DEVICE.toLowerCase(Locale.ROOT);
+        String incremental = Build.VERSION.INCREMENTAL == null ? "" : Build.VERSION.INCREMENTAL;
+        String display = Build.DISPLAY == null ? "" : Build.DISPLAY;
+        String model = Build.MODEL == null ? "" : Build.MODEL;
+
+        device.setText(QuestDeviceProfile.displayName()
+                + (model.isEmpty() ? "" : "\nModel: " + model));
+        firmware.setText("Device code: " + (deviceCode.isEmpty() ? "unknown" : deviceCode)
+                + "\nFirmware build: " + (incremental.isEmpty() ? "unavailable" : incremental)
+                + (display.isEmpty() ? "" : "\nBuild display: " + display));
+        compatibility.setText(getCompatibilityMessage(deviceCode, incremental));
     }
 
     private String getCompatibilityMessage(String device, String build) {
-        long number;
-        try {
-            String digits = build.replaceAll("[^0-9]", "");
-            if (digits.isEmpty()) return "Compatibility: unable to read firmware build.";
-            number = Long.parseLong(digits);
-        } catch (NumberFormatException ex) {
-            return "Compatibility: unable to parse firmware build.";
+        if (build == null || build.trim().isEmpty()) {
+            return "Compatibility: firmware could not be read. Open Android settings and check for updates; do not proceed based on this screen.";
         }
 
-        long ceiling;
-        String name;
         if ("hollywood".equals(device)) {
-            name = "Quest 2";
-            ceiling = 52371960014100150L;
+            return "Detected Quest 2 firmware. Singularity must verify this exact build before rooting.";
         } else if ("eureka".equals(device)) {
-            name = "Quest 3";
-            ceiling = 52433670036000520L;
+            return "Detected Quest 3 firmware. Singularity must verify this exact build before rooting.";
         } else if ("panther".equals(device)) {
-            name = "Quest 3S";
-            ceiling = 3814840024700610L;
-        } else {
-            return "Compatibility: device code not recognized. Check the official release notes.";
+            return "Detected Quest 3S firmware. Singularity must verify this exact build before rooting.";
         }
-
-        if (number > ceiling) {
-            return name + ": build is above Singularity's published v1.0.13 ceiling. "
-                    + "Do not assume it is rootable.";
-        }
-        return name + ": build is at or below the published v1.0.13 ceiling. "
-                + "This is not a guarantee; verify the exact build in Singularity's release notes.";
+        return "Compatibility: headset model not recognized. Check Singularity's official supported-device information.";
     }
 
     private void openSingularity() {
