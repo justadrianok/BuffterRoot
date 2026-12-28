@@ -1,4 +1,4 @@
-name: Build Buffter Root APK
+name: Build Quest Modding APK
 
 on:
   workflow_dispatch:
@@ -30,24 +30,24 @@ jobs:
         run: gradle --no-daemon assembleDebug
 
       - name: Rename APK for release
-        run: cp app/build/outputs/apk/debug/*.apk BuffterRoot-v1.0.0.apk
+        run: cp app/build/outputs/apk/debug/*.apk QuestModding-v1.0.1.apk
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: BuffterRoot-debug-apk
-          path: BuffterRoot-v1.0.0.apk
+          name: QuestModding-debug-apk
+          path: QuestModding-v1.0.1.apk
           if-no-files-found: error
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.0
-          name: Buffter Root v1.0.0
+          tag_name: v1.0.1
+          name: Quest Modding v1.0.1
           body: |
-            Buffter Root Android compatibility build.
+            Quest Modding Android compatibility build.
 
             Detects Meta Quest 2, Quest 3, and Quest 3S.
             This is a debug-signed test APK; it does not flash firmware or perform root actions.
-          files: BuffterRoot-v1.0.0.apk
+          files: QuestModding-v1.0.1.apk
           make_latest: true
