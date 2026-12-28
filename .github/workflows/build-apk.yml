@@ -30,24 +30,25 @@ jobs:
         run: gradle --no-daemon assembleDebug
 
       - name: Rename APK for release
-        run: cp app/build/outputs/apk/debug/*.apk QuestModding-v1.0.2.apk
+        run: cp app/build/outputs/apk/debug/*.apk QuestModding-v1.0.3.apk
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: QuestModding-debug-apk
-          path: QuestModding-v1.0.2.apk
+          name: QuestModding-v1.0.3
+          path: QuestModding-v1.0.3.apk
           if-no-files-found: error
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: v1.0.2
-          name: Quest Modding v1.0.2
+          tag_name: v1.0.3
+          name: Quest Modding v1.0.3
           body: |
             Quest Modding Android compatibility build.
 
+            Adds a link to the Windows ADB wireless pairing helper and clarifies that ADB pairing is not root access.
             Detects Meta Quest 2, Quest 3, and Quest 3S and reads the installed headset firmware build.
             This is a debug-signed test APK; it does not flash firmware or perform root actions.
-          files: QuestModding-v1.0.2.apk
+          files: QuestModding-v1.0.3.apk
           make_latest: true
