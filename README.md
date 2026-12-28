@@ -30,3 +30,21 @@ Do not treat the compatibility display as proof of root. Verify root independent
 Open the repository's **Actions** tab, select **Build Quest Modding APK**, open the latest successful run, and download the `QuestModding-debug-apk` artifact.
 
 Debug APKs are test builds and are not signed with your private release keystore.
+
+
+## Windows ADB wireless pairing
+
+The repository includes `tools/quest-adb-pair.ps1`, a Windows PowerShell helper for the standard Android ADB wireless-debugging pairing flow. It does not bypass Android security or grant root.
+
+1. Install the official [Android SDK Platform-Tools](https://developer.android.com/tools/releases/platform-tools) and make sure `adb` is available in PowerShell.
+2. Put the headset and PC on the same Wi-Fi network.
+3. On the headset, open **Settings → System → Developer → Wireless debugging** and enable it.
+4. Choose **Pair device with pairing code**. Keep that screen open.
+5. On Windows, open PowerShell in this repository and run:
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File .\tools\quest-adb-pair.ps1
+   ```
+6. Enter the IP address and port shown on the pairing-code screen, then the six-digit code.
+7. Enter the IP address and port shown on the main Wireless debugging screen (the connect port is different from the pairing port).
+
+The helper checks `adb devices` and reports success only if the headset appears with state `device`. If it fails, confirm both devices are on the same network, Wireless debugging is still enabled, and you are using the current ports. Pairing may need to be repeated after changing networks or revoking debugging authorizations.
