@@ -19,7 +19,7 @@ public class MainActivity extends Activity {
         layout.setBackgroundColor(Color.rgb(8, 10, 18));
 
         TextView title = new TextView(this);
-        title.setText("QUEST MODDING");
+        title.setText("BUFFTER ROOT");
         title.setTextColor(Color.rgb(45, 130, 255));
         title.setTextSize(28);
         title.setGravity(Gravity.CENTER);
